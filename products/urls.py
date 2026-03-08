@@ -12,4 +12,5 @@ urlpatterns = [
 
     # ✅ NEW
     path('order-success/', views.order_success, name='order_success'),
+    path('checkout/', views.checkout, name='checkout'),
 ]

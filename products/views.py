@@ -60,6 +60,9 @@ def add_to_cart(request, product_id):
         cart_item.quantity += 1
         cart_item.save()
 
+    if request.GET.get('buy_now'):
+        return redirect('checkout')
+
     return redirect('home')
 
 
@@ -128,25 +131,37 @@ def checkout(request):
     cart_items = cart.items.all()
     total_amount = sum(item.total_price() for item in cart_items)
 
-    # Create Order
-    order = Order.objects.create(
-        user=request.user,
-        total_amount=total_amount
-    )
+    if request.method == "POST":
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        address = request.POST.get('address')
+        phone = request.POST.get('phone')
 
-    # Create Order Items
-    for item in cart_items:
-        OrderItem.objects.create(
-            order=order,
-            product=item.product,
-            quantity=item.quantity,
-            price=item.product.price
+        order = Order.objects.create(
+            user=request.user,
+            name=name,
+            email=email,
+            address=address,
+            phone=phone,
+            total_amount=total_amount
         )
 
-    # Clear Cart
-    cart.items.all().delete()
+        for item in cart_items:
+            OrderItem.objects.create(
+                order=order,
+                product=item.product,
+                quantity=item.quantity,
+                price=item.product.price
+            )
 
-    return redirect('order_success')
+        cart.items.all().delete()
+
+        return redirect('order_success')
+
+    return render(request, 'products/checkout.html', {
+        'cart_items': cart_items,
+        'total_price': total_amount
+    })
 
 
 # ---------------- ORDER SUCCESS ---------------- #
